@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>مركز مستبشرون الطبي | نظام إصدار والتحقق من شهادات الخبرة</title>
+  <meta name="description" content="النظام الرسمي لإصدار شهادات الخبرة والتحقق منها عبر الباركود - مركز مستبشرون الطبي، ولاية القضارف، وزارة الصحة." />
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Styles -->
+  <link rel="stylesheet" href="styles.css" />
+
+  <!-- Libraries for QR Code & PDF Export -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <!-- Top Navigation -->
+  <header class="app-header no-print">
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-logo" id="nav-logo-slot"></div>
+        <div class="brand-text">
+          <h1>مركز مستبشرون الطبي <span class="badge-mmc">MMC</span></h1>
+          <p>نظام إصدار شهادات الخبرة والتحقق الإلكتروني</p>
+        </div>
+      </div>
+
+      <nav class="nav-tabs" role="tablist">
+        <button type="button" class="tab-btn active" id="tab-issue" data-tab="issue" role="tab" aria-selected="true">
+          <span class="tab-icon">📄</span>
+          إصدار شهادة خبرة
+        </button>
+        <button type="button" class="tab-btn" id="tab-verify" data-tab="verify" role="tab" aria-selected="false">
+          <span class="tab-icon">🔍</span>
+          التحقق عبر الباركود
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="app-main">
+    <!-- ==================== ISSUE CERTIFICATE VIEW ==================== -->
+    <section id="view-issue" class="view-section active">
+      <div class="workspace-grid">
+        <!-- Form Panel -->
+        <aside class="form-panel no-print">
+          <div class="panel-card">
+            <div class="panel-header">
+              <h2>بيانات شهادة الخبرة</h2>
+              <p>أدخل البيانات المطلوبة وسيتم تحديث الشهادة وتوليد الباركود تلقائياً</p>
+            </div>
+
+            <form id="cert-form" autocomplete="off">
+              <div class="form-group">
+                <label for="emp-name">الاسم الكامل (باللغة الإنجليزية) <span class="req">*</span></label>
+                <input type="text" id="emp-name" placeholder="مثال: Ahmed Mohamed Ali" required />
+              </div>
+
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="start-date">تاريخ بداية العمل <span class="req">*</span></label>
+                  <input type="date" id="start-date" required />
+                </div>
+                <div class="form-group">
+                  <label for="end-date">تاريخ نهاية العمل <span class="req">*</span></label>
+                  <input type="date" id="end-date" required />
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label>تاريخ استخراج الشهادة <span class="req">*</span></label>
+                <div class="issue-date-toggle">
+                  <label class="radio-pill">
+                    <input type="radio" name="issue-date-mode" value="today" checked />
+                    <span>تاريخ اليوم مباشر</span>
+                  </label>
+                  <label class="radio-pill">
+                    <input type="radio" name="issue-date-mode" value="custom" />
+                    <span>كتابة تاريخ مخصص</span>
+                  </label>
+                </div>
+                <input type="date" id="issue-date" class="mt-8" disabled />
+              </div>
+
+              <details class="advanced-fields">
+                <summary>إعدادات إضافية (رقم الشهادة والمسمى الوظيفي)</summary>
+                <div class="advanced-body">
+                  <div class="form-group">
+                    <label for="cert-no">رقم الشهادة (Certificate No.)</label>
+                    <input type="text" id="cert-no" value="31/12 وق/وص/م م ا/ت" />
+                  </div>
+                  <div class="form-group">
+                    <label for="job-title">المسمى الوظيفي</label>
+                    <input type="text" id="job-title" value="Second Specialist in Medical Laboratories" />
+                  </div>
+                  <div class="form-group">
+                    <label for="department">القسم / مكان العمل</label>
+                    <input type="text" id="department" value="laboratory of Mustabsheroon Medical Center" />
+                  </div>
+                </div>
+              </details>
+
+              <div id="form-error" class="form-error" hidden></div>
+
+              <div class="actions-stack">
+                <button type="button" id="btn-download-pdf" class="btn btn-primary">
+                  <span>⬇️</span> تحميل الشهادة بصيغة PDF
+                </button>
+                <div class="actions-row">
+                  <button type="button" id="btn-print" class="btn btn-secondary">
+                    <span>🖨️</span> طباعة مباشرة
+                  </button>
+                  <button type="button" id="btn-test-verify" class="btn btn-outline">
+                    <span>✓</span> اختبار التحقق
+                  </button>
+                </div>
+              </div>
+            </form>
+          </div>
+        </aside>
+
+        <!-- Live A4 Certificate Preview -->
+        <div class="preview-panel">
+          <div class="preview-toolbar no-print">
+            <span>معاينة حية للشهادة (A4)</span>
+            <span class="verify-chip" id="preview-verify-id">رمز التحقق: --</span>
+          </div>
+
+          <div class="certificate-scaler">
+            <!-- ACTUAL A4 CERTIFICATE (LTR for official English document) -->
+            <article id="certificate-paper" class="certificate-a4" dir="ltr">
+              <div class="cert-outer-border">
+                <div class="cert-inner-border">
+                  <!-- Center Watermark -->
+                  <div class="cert-watermark" id="cert-watermark-slot" aria-hidden="true"></div>
+
+                  <!-- Header -->
+                  <header class="cert-header">
+                    <div class="cert-logo" id="cert-logo-left"></div>
+                    <div class="cert-title-banner">
+                      <div class="banner-ar">مركز مستبشرون الطبي</div>
+                      <div class="banner-en">Mustabsheroon Medical Center</div>
+                      <div class="banner-sub">Qadarif State &bull; Ministry of Health</div>
+                    </div>
+                    <div class="cert-logo" id="cert-logo-right"></div>
+                  </header>
+
+                  <div class="cert-divider"></div>
+
+                  <!-- Reference & Date Row -->
+                  <div class="cert-meta-row">
+                    <div class="meta-item">
+                      <span class="meta-label">Certificate No.:</span>
+                      <span class="meta-value" id="out-cert-no" dir="auto">31/12 وق/وص/م م ا/ت</span>
+                    </div>
+                    <div class="meta-item">
+                      <span class="meta-label">Date:</span>
+                      <span class="meta-value" id="out-issue-date">--/--/----</span>
+                    </div>
+                  </div>
+
+                  <!-- Main Heading -->
+                  <div class="cert-heading-wrap">
+                    <h2 class="cert-heading">Certificate of Experience</h2>
+                    <div class="heading-underline"></div>
+                  </div>
+
+                  <!-- Body -->
+                  <div class="cert-body">
+                    <p class="cert-paragraph">
+                      This is to certify that <strong id="out-job-title">Second Specialist in Medical Laboratories</strong>,
+                      <span class="emp-highlight" id="out-emp-name">................................................</span>,
+                      worked in the <span id="out-department">laboratory of Mustabsheroon Medical Center</span>
+                      from <strong class="date-highlight" id="out-start-date">....................</strong>
+                      to <strong class="date-highlight" id="out-end-date">....................</strong>.
+                    </p>
+                    <p class="cert-closing">
+                      This certificate is issued accordingly upon request, without any liability on the center.
+                    </p>
+                  </div>
+
+                  <!-- Bottom Area: Authorization & QR Verification -->
+                  <div class="cert-bottom-grid">
+                    <!-- Authorization -->
+                    <div class="auth-block">
+                      <div class="auth-label">Authorization:</div>
+                      <div class="auth-visuals">
+                        <div class="official-stamp" id="cert-stamp-slot" aria-hidden="true"></div>
+                        <div class="official-sig" id="cert-sig-slot" aria-hidden="true"></div>
+                      </div>
+                      <div class="auth-name">Dr. Mohamed Babakir Mohamed Abdalra</div>
+                      <div class="auth-role">Medical Director &mdash; Mustabsheroon Medical Center</div>
+                    </div>
+
+                    <!-- QR Verification -->
+                    <div class="qr-block">
+                      <div class="qr-box" id="cert-qrcode"></div>
+                      <div class="qr-caption">Scan to Verify</div>
+                      <div class="qr-code-id" id="out-verify-id">MMC-000000</div>
+                    </div>
+                  </div>
+
+                  <!-- Footer -->
+                  <footer class="cert-footer">
+                    <div class="footer-item">
+                      <span class="footer-label">Email:</span> mustabsheron20@gmail.com
+                    </div>
+                    <div class="footer-sep">|</div>
+                    <div class="footer-item">
+                      <span class="footer-label">Phone:</span> 0124344005
+                    </div>
+                    <div class="footer-sep">|</div>
+                    <div class="footer-item">
+                      Qadarif State, Sudan
+                    </div>
+                  </footer>
+                </div>
+              </div>
+            </article>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VERIFY CERTIFICATE VIEW ==================== -->
+    <section id="view-verify" class="view-section no-print">
+      <div class="verify-container">
+        <div class="verify-card">
+          <div class="verify-header">
+            <div class="verify-logo" id="verify-logo-slot"></div>
+            <h2>التحقق من صحة شهادة الخبرة</h2>
+            <p>امسح رمز الاستجابة السريعة (QR) الموجود على الشهادة أو أدخل رمز/رابط التحقق أدناه</p>
+          </div>
+
+          <div class="verify-input-row">
+            <input type="text" id="verify-input" placeholder="الصق رابط التحقق أو الرمز المشفر هنا..." dir="ltr" />
+            <button type="button" id="btn-verify-now" class="btn btn-primary">تحقق الآن</button>
+          </div>
+
+          <div id="verify-result" class="verify-result" hidden></div>
+        </div>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
