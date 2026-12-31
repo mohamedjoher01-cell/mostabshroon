@@ -600,8 +600,16 @@ input:disabled {
 }
 
 .official-sig {
-  width: 150px;
-  height: 70px;
+  width: 165px;
+  height: 76px;
+  display: flex;
+  align-items: center;
+}
+
+.official-sig img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
 }
 
 .auth-name {
@@ -628,11 +636,12 @@ input:disabled {
 }
 
 .qr-box {
-  width: 108px;
-  height: 108px;
+  width: 148px;
+  height: 148px;
   background: #ffffff;
-  padding: 4px;
+  padding: 10px;
   border-radius: 6px;
+  border: 1px solid #e2e8f0;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -640,8 +649,10 @@ input:disabled {
 
 .qr-box img,
 .qr-box canvas {
-  width: 100px !important;
-  height: 100px !important;
+  width: 128px !important;
+  height: 128px !important;
+  display: block;
+  image-rendering: pixelated;
 }
 
 .qr-caption {
