@@ -576,32 +576,45 @@ input:disabled {
 .auth-block {
   position: relative;
   min-width: 310px;
+  padding-top: 10px;
 }
 
 .auth-label {
+  position: relative;
+  z-index: 1;
   font-size: 1rem;
   font-weight: 700;
   color: #0f2942;
-  margin-bottom: 8px;
+  margin-bottom: 4px;
 }
 
 .auth-visuals {
+  position: relative;
   display: flex;
   align-items: center;
-  gap: 14px;
-  min-height: 112px;
+  gap: 8px;
+  min-height: 96px;
 }
 
 .official-stamp {
-  width: 112px;
-  height: 112px;
-  transform: rotate(-8deg);
-  opacity: 0.9;
+  position: relative;
+  z-index: 2;
+  width: 118px;
+  height: 118px;
+  margin-top: -30px;
+  margin-left: 32px;
+  transform: rotate(-10deg);
+  opacity: 0.88;
+  mix-blend-mode: multiply;
+  pointer-events: none;
 }
 
 .official-sig {
+  position: relative;
+  z-index: 1;
   width: 165px;
   height: 76px;
+  margin-left: -10px;
   display: flex;
   align-items: center;
 }
