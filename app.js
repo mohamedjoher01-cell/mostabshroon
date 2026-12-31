@@ -1,5 +1,8 @@
 (() => {
   const VERIFY_SALT = "MMC-QADARIF-2026-OFFICIAL-CERT";
+  const DEFAULT_CERT_NO = "31/12 وق/وص/م م ا/ت";
+  const DEFAULT_TITLE = "Second Specialist in Medical Laboratories";
+  const DEFAULT_DEPT = "laboratory of Mustabsheroon Medical Center";
 
   // ==================== SVG ASSETS ====================
   function createSealSVG(color, uid) {
@@ -37,14 +40,8 @@
     `;
   }
 
-  function createSignatureSVG() {
-    return `
-      <svg viewBox="0 0 220 90" xmlns="http://www.w3.org/2000/svg" width="100%" height="100%">
-        <path d="M 22,64 C 35,34 48,26 52,48 C 56,66 44,68 42,56 C 40,42 66,34 74,48 C 80,58 72,64 84,52 C 94,42 102,44 106,54 C 110,62 122,36 132,32 C 138,30 130,56 142,54 C 156,52 172,38 194,30"
-              fill="none" stroke="#1e3a8a" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" />
-        <path d="M 30,72 Q 112,62 186,66" fill="none" stroke="#1e3a8a" stroke-width="1.6" stroke-linecap="round" opacity="0.75" />
-      </svg>
-    `;
+  function createSignatureHTML() {
+    return `<img src="signature.png" alt="Signature of Dr. Mohamed Babakir Mohamed Abdalra" />`;
   }
 
   // ==================== DOM REFERENCES ====================
@@ -178,9 +175,17 @@
 
   async function updateQRCode(data) {
     const sig = await computeSignature(data);
-    const tokenObj = { ...data, sig };
-    const encoded = toBase64Url(JSON.stringify(tokenObj));
-    currentVerifyUrl = `${getBasePageUrl()}?verify=${encoded}`;
+    const isDefaultMeta =
+      data.c === DEFAULT_CERT_NO &&
+      data.t === DEFAULT_TITLE &&
+      data.d === DEFAULT_DEPT;
+
+    const compactArr = isDefaultMeta
+      ? [data.n, data.s, data.e, data.i, sig]
+      : [data.n, data.s, data.e, data.i, sig, data.c, data.t, data.d];
+
+    const encoded = toBase64Url(JSON.stringify(compactArr));
+    currentVerifyUrl = `${getBasePageUrl()}?v=${encoded}`;
 
     const shortCode = `MMC-${sig.slice(0, 8)}`;
     el.outVerifyId.textContent = shortCode;
@@ -190,11 +195,11 @@
     if (typeof QRCode !== "undefined") {
       new QRCode(el.qrContainer, {
         text: currentVerifyUrl,
-        width: 100,
-        height: 100,
-        colorDark: "#0f2942",
+        width: 256,
+        height: 256,
+        colorDark: "#000000",
         colorLight: "#ffffff",
-        correctLevel: QRCode.CorrectLevel.M,
+        correctLevel: QRCode.CorrectLevel.L,
       });
     }
   }
@@ -298,13 +303,13 @@
   function extractTokenFromInput(raw) {
     const trimmed = raw.trim();
     if (!trimmed) return "";
-    if (trimmed.includes("verify=")) {
+    if (trimmed.includes("v=") || trimmed.includes("verify=")) {
       try {
         const url = new URL(trimmed);
-        return url.searchParams.get("verify") || "";
+        return url.searchParams.get("v") || url.searchParams.get("verify") || "";
       } catch {
-        const idx = trimmed.indexOf("verify=");
-        return trimmed.slice(idx + 7).split("&")[0];
+        const match = trimmed.match(/[?&](?:v|verify)=([^&]+)/);
+        return match ? match[1] : "";
       }
     }
     return trimmed;
@@ -332,7 +337,19 @@
 
     try {
       const jsonStr = fromBase64Url(token);
-      const parsed = JSON.parse(jsonStr);
+      const rawParsed = JSON.parse(jsonStr);
+      const parsed = Array.isArray(rawParsed)
+        ? {
+            n: rawParsed[0] || "",
+            s: rawParsed[1] || "",
+            e: rawParsed[2] || "",
+            i: rawParsed[3] || "",
+            sig: rawParsed[4] || "",
+            c: rawParsed[5] || DEFAULT_CERT_NO,
+            t: rawParsed[6] || DEFAULT_TITLE,
+            d: rawParsed[7] || DEFAULT_DEPT,
+          }
+        : rawParsed;
       const expectedSig = await computeSignature(parsed);
 
       if (!parsed.sig || parsed.sig !== expectedSig) {
@@ -394,7 +411,7 @@
     document.getElementById("cert-logo-right").innerHTML = createSealSVG("#9e1c78", "right");
     document.getElementById("cert-watermark-slot").innerHTML = createSealSVG("#9e1c78", "wm");
     document.getElementById("cert-stamp-slot").innerHTML = createSealSVG("#1d4ed8", "stamp");
-    document.getElementById("cert-sig-slot").innerHTML = createSignatureSVG();
+    document.getElementById("cert-sig-slot").innerHTML = createSignatureHTML();
     document.getElementById("verify-logo-slot").innerHTML = createSealSVG("#9e1c78", "ver");
 
     // Default Issue Date = Today
@@ -453,9 +470,9 @@
       verifyToken(el.verifyInput.value);
     });
 
-    // Check URL for ?verify=
+    // Check URL for ?v= or ?verify=
     const params = new URLSearchParams(window.location.search);
-    const verifyParam = params.get("verify");
+    const verifyParam = params.get("v") || params.get("verify");
     if (verifyParam) {
       switchTab("verify");
       el.verifyInput.value = window.location.href;
