@@ -12,13 +12,13 @@
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@600;700;800&display=swap" rel="stylesheet" />
 
   <!-- Styles -->
-  <link rel="stylesheet" href="styles.css?v=3" />
+  <link rel="stylesheet" href="styles.css?v=4" />
 
   <!-- Libraries for QR Code & PDF Export -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" defer></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
-  <script src="app.js?v=3" defer></script>
+  <script src="app.js?v=4" defer></script>
 </head>
 <body>
   <!-- Top Navigation -->
@@ -58,6 +58,32 @@
             </div>
 
             <form id="cert-form" autocomplete="off">
+              <div class="form-group">
+                <label>اختر المركز الطبي <span class="req">*</span></label>
+                <div class="center-switcher">
+                  <label class="center-pill">
+                    <input type="radio" name="center-id" value="mustabsheroon" checked />
+                    <span class="center-pill-title">مركز مستبشرون الطبي</span>
+                    <span class="center-pill-sub">MMC</span>
+                  </label>
+                  <label class="center-pill">
+                    <input type="radio" name="center-id" value="hoor" />
+                    <span class="center-pill-title">مركز حور الطبي التخصصي</span>
+                    <span class="center-pill-sub">Hoor SMC</span>
+                  </label>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label for="cert-role">نوع الشهادة / التخصص <span class="req">*</span></label>
+                <select id="cert-role">
+                  <option value="lab_specialist">شهادة أخصائي ثاني مختبرات طبية</option>
+                  <option value="lab_technician">شهادة محضر معمل (Lab Technician)</option>
+                  <option value="doctor">شهادة للأطباء (Medical Doctor)</option>
+                  <option value="nurse">شهادة للتمريض (Registered Nurse)</option>
+                </select>
+              </div>
+
               <div class="form-group">
                 <label for="emp-name">الاسم الكامل (باللغة الإنجليزية) <span class="req">*</span></label>
                 <input type="text" id="emp-name" placeholder="مثال: Ahmed Mohamed Ali" required />
@@ -144,9 +170,9 @@
                   <!-- Header -->
                   <header class="cert-header">
                     <div class="cert-logo" id="cert-logo-left"></div>
-                    <div class="cert-title-banner">
-                      <div class="banner-ar">مركز مستبشرون الطبي</div>
-                      <div class="banner-en">Mustabsheroon Medical Center</div>
+                    <div class="cert-title-banner" id="cert-banner">
+                      <div class="banner-ar" id="out-center-ar">مركز مستبشرون الطبي</div>
+                      <div class="banner-en" id="out-center-en">Mustabsheroon Medical Center</div>
                       <div class="banner-sub">Qadarif State &bull; Ministry of Health</div>
                     </div>
                     <div class="cert-logo" id="cert-logo-right"></div>
@@ -174,7 +200,7 @@
 
                   <!-- Body -->
                   <div class="cert-body">
-                    <p class="cert-paragraph">
+                    <p class="cert-paragraph" id="out-cert-paragraph">
                       This is to certify that <strong id="out-job-title">Second Specialist in Medical Laboratories</strong>,
                       <span class="emp-highlight" id="out-emp-name">................................................</span>,
                       worked in the <span id="out-department">laboratory of Mustabsheroon Medical Center</span>
@@ -189,14 +215,14 @@
                   <!-- Bottom Area: Authorization & QR Verification -->
                   <div class="cert-bottom-grid">
                     <!-- Authorization -->
-                    <div class="auth-block">
+                    <div class="auth-block" id="cert-auth-block">
                       <div class="auth-label">Authorization:</div>
                       <div class="auth-visuals">
                         <div class="official-stamp" id="cert-stamp-slot" aria-hidden="true"></div>
                         <div class="official-sig" id="cert-sig-slot" aria-hidden="true"></div>
                       </div>
                       <div class="auth-name">Dr. Mohamed Babakir Mohamed Abdalra</div>
-                      <div class="auth-role">Medical Director &mdash; Mustabsheroon Medical Center</div>
+                      <div class="auth-role" id="out-auth-role">Medical Director &mdash; Mustabsheroon Medical Center</div>
                     </div>
 
                     <!-- QR Verification -->
