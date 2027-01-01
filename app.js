@@ -1,10 +1,53 @@
 (() => {
   const VERIFY_SALT = "MMC-QADARIF-2026-OFFICIAL-CERT";
-  const DEFAULT_CERT_NO = "31/12 وق/وص/م م ا/ت";
-  const DEFAULT_TITLE = "Second Specialist in Medical Laboratories";
-  const DEFAULT_DEPT = "laboratory of Mustabsheroon Medical Center";
 
-  // ==================== SVG ASSETS ====================
+  const CENTERS = {
+    mustabsheroon: {
+      code: "m",
+      ar: "مركز مستبشرون الطبي",
+      en: "Mustabsheroon Medical Center",
+      bannerEn: "Mustabsheroon Medical Center",
+      defaultCertNo: "31/12 وق/وص/م م ا/ت",
+      authRole: "Medical Director — Mustabsheroon Medical Center",
+    },
+    hoor: {
+      code: "h",
+      ar: "مركز حور الطبي التخصصي",
+      en: "Hoor Specialized Medical Center",
+      bannerEn: "HOOR SPECIALIZED MEDICAL CENTER",
+      defaultCertNo: "31/12 وق/وص/م ح /ت",
+      authRole: "Medical Director — Hoor Specialized Medical Center",
+    },
+  };
+
+  const ROLES = {
+    lab_specialist: {
+      title: "Second Specialist in Medical Laboratories",
+      dept: (centerEn) => `laboratory of ${centerEn}`,
+      body: (title, nameHtml, dept, start, end) =>
+        `This is to certify that <strong>${title}</strong>, ${nameHtml}, worked in the <span>${dept}</span> from <strong class="date-highlight">${start}</strong> to <strong class="date-highlight">${end}</strong>.`,
+    },
+    lab_technician: {
+      title: "Medical Laboratory Technician",
+      dept: (centerEn) => `Medical Laboratory Department of ${centerEn}`,
+      body: (title, nameHtml, dept, start, end) =>
+        `This is to certify that <strong>${title}</strong>, ${nameHtml}, worked in the <span>${dept}</span> from <strong class="date-highlight">${start}</strong> to <strong class="date-highlight">${end}</strong>, performing specimen collection, preparation, and routine laboratory procedures with high professionalism and competence.`,
+    },
+    doctor: {
+      title: "Medical Doctor (General Practitioner)",
+      dept: (centerEn) => `Clinical & Outpatient Departments of ${centerEn}`,
+      body: (title, nameHtml, dept, start, end) =>
+        `This is to certify that <strong>${title}</strong>, ${nameHtml}, worked in the <span>${dept}</span> from <strong class="date-highlight">${start}</strong> to <strong class="date-highlight">${end}</strong>, providing patient diagnosis, clinical management, and medical care in accordance with Ministry of Health standards.`,
+    },
+    nurse: {
+      title: "Registered Nurse",
+      dept: (centerEn) => `Nursing & Patient Care Department of ${centerEn}`,
+      body: (title, nameHtml, dept, start, end) =>
+        `This is to certify that <strong>${title}</strong>, ${nameHtml}, worked in the <span>${dept}</span> from <strong class="date-highlight">${start}</strong> to <strong class="date-highlight">${end}</strong>, delivering dedicated nursing care, patient monitoring, and clinical support with exemplary commitment.`,
+    },
+  };
+
+  // ==================== SVG ASSETS (MUSTABSHEROON) ====================
   function createSealSVG(color, uid) {
     const topArcId = `top-arc-${uid}`;
     const botArcId = `bot-arc-${uid}`;
@@ -25,7 +68,6 @@
           <textPath href="#${botArcId}" startOffset="50%" text-anchor="middle">Mustabsheroon Medical Center</textPath>
         </text>
 
-        <!-- Center Heartbeat + Care Emblem -->
         <path d="M 50,98 L 66,98 L 72,78 L 80,115 L 87,90 L 92,98 L 100,98"
               fill="none" stroke="${color}" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" />
         <path d="M 103,88 C 103,76 119,74 122,86 C 125,74 141,76 141,88 C 141,103 122,115 122,115 C 122,115 103,103 103,88 Z"
@@ -40,10 +82,6 @@
     `;
   }
 
-  function createSignatureHTML() {
-    return `<img src="signature.png" alt="Signature of Dr. Mohamed Babakir Mohamed Abdalra" />`;
-  }
-
   // ==================== DOM REFERENCES ====================
   const el = {
     tabIssue: document.getElementById("tab-issue"),
@@ -51,6 +89,8 @@
     viewIssue: document.getElementById("view-issue"),
     viewVerify: document.getElementById("view-verify"),
 
+    centerRadios: document.querySelectorAll('input[name="center-id"]'),
+    certRole: document.getElementById("cert-role"),
     empName: document.getElementById("emp-name"),
     startDate: document.getElementById("start-date"),
     endDate: document.getElementById("end-date"),
@@ -61,13 +101,19 @@
     department: document.getElementById("department"),
     formError: document.getElementById("form-error"),
 
+    certPaper: document.getElementById("certificate-paper"),
+    logoLeft: document.getElementById("cert-logo-left"),
+    logoRight: document.getElementById("cert-logo-right"),
+    watermarkSlot: document.getElementById("cert-watermark-slot"),
+    stampSlot: document.getElementById("cert-stamp-slot"),
+    sigSlot: document.getElementById("cert-sig-slot"),
+
+    outCenterAr: document.getElementById("out-center-ar"),
+    outCenterEn: document.getElementById("out-center-en"),
+    outAuthRole: document.getElementById("out-auth-role"),
     outCertNo: document.getElementById("out-cert-no"),
     outIssueDate: document.getElementById("out-issue-date"),
-    outJobTitle: document.getElementById("out-job-title"),
-    outEmpName: document.getElementById("out-emp-name"),
-    outDepartment: document.getElementById("out-department"),
-    outStartDate: document.getElementById("out-start-date"),
-    outEndDate: document.getElementById("out-end-date"),
+    outParagraph: document.getElementById("out-cert-paragraph"),
     outVerifyId: document.getElementById("out-verify-id"),
     previewVerifyId: document.getElementById("preview-verify-id"),
     qrContainer: document.getElementById("cert-qrcode"),
@@ -106,6 +152,14 @@
     });
   }
 
+  function escapeHtml(str) {
+    return String(str)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
   function toBase64Url(str) {
     const bytes = new TextEncoder().encode(str);
     let bin = "";
@@ -128,6 +182,27 @@
 
   async function computeSignature(payload) {
     const canonical = [
+      payload.center || "mustabsheroon",
+      payload.c,
+      payload.n,
+      payload.t,
+      payload.d,
+      payload.s,
+      payload.e,
+      payload.i,
+      VERIFY_SALT,
+    ].join("|");
+    const data = new TextEncoder().encode(canonical);
+    const hashBuffer = await crypto.subtle.digest("SHA-256", data);
+    const hashHex = Array.from(new Uint8Array(hashBuffer))
+      .map((b) => b.toString(16).padStart(2, "0"))
+      .join("");
+    return hashHex.slice(0, 12).toUpperCase();
+  }
+
+  // Backward compatibility for tokens generated before multi-center support
+  async function computeLegacySignature(payload) {
+    const canonical = [
       payload.c,
       payload.n,
       payload.t,
@@ -149,6 +224,44 @@
     return `${window.location.origin}${window.location.pathname}`;
   }
 
+  function getSelectedCenterId() {
+    const checked = document.querySelector('input[name="center-id"]:checked');
+    return checked ? checked.value : "mustabsheroon";
+  }
+
+  function applyCenterAndRoleDefaults(resetCertNo = true) {
+    const centerId = getSelectedCenterId();
+    const center = CENTERS[centerId];
+    const roleKey = el.certRole.value || "lab_specialist";
+    const role = ROLES[roleKey];
+
+    if (resetCertNo) {
+      el.certNo.value = center.defaultCertNo;
+    }
+    el.jobTitle.value = role.title;
+    el.department.value = role.dept(center.en);
+
+    // Update certificate visual theme & official assets
+    el.certPaper.classList.toggle("center-hoor", centerId === "hoor");
+    el.outCenterAr.textContent = center.ar;
+    el.outCenterEn.textContent = center.bannerEn;
+    el.outAuthRole.textContent = center.authRole;
+
+    if (centerId === "hoor") {
+      el.logoLeft.innerHTML = `<img src="hoor-logo.jpg" alt="Hoor Specialized Medical Center Logo" />`;
+      el.logoRight.innerHTML = `<img src="hoor-logo.jpg" alt="Hoor Specialized Medical Center Logo" />`;
+      el.watermarkSlot.innerHTML = `<img src="hoor-logo.jpg" alt="" />`;
+      el.stampSlot.innerHTML = `<img src="hoor-stamp.png" alt="Hoor Official Stamp" />`;
+      el.sigSlot.innerHTML = `<img src="hoor-signature.png" alt="Hoor Signature" />`;
+    } else {
+      el.logoLeft.innerHTML = createSealSVG("#9e1c78", "left");
+      el.logoRight.innerHTML = createSealSVG("#9e1c78", "right");
+      el.watermarkSlot.innerHTML = createSealSVG("#9e1c78", "wm");
+      el.stampSlot.innerHTML = createSealSVG("#1d4ed8", "stamp");
+      el.sigSlot.innerHTML = `<img src="signature.png" alt="Signature of Dr. Mohamed Babakir Mohamed Abdalra" />`;
+    }
+  }
+
   // ==================== TABS ====================
   function switchTab(tabName) {
     const isIssue = tabName === "issue";
@@ -162,11 +275,17 @@
 
   // ==================== LIVE CERTIFICATE UPDATE ====================
   function getFormData() {
+    const centerId = getSelectedCenterId();
+    const center = CENTERS[centerId];
+    const roleKey = el.certRole.value || "lab_specialist";
+    const role = ROLES[roleKey];
     return {
-      c: el.certNo.value.trim() || "31/12 وق/وص/م م ا/ت",
+      center: centerId,
+      role: roleKey,
+      c: el.certNo.value.trim() || center.defaultCertNo,
       n: el.empName.value.trim(),
-      t: el.jobTitle.value.trim() || "Second Specialist in Medical Laboratories",
-      d: el.department.value.trim() || "laboratory of Mustabsheroon Medical Center",
+      t: el.jobTitle.value.trim() || role.title,
+      d: el.department.value.trim() || role.dept(center.en),
       s: el.startDate.value,
       e: el.endDate.value,
       i: el.issueDate.value || getTodayISO(),
@@ -175,19 +294,23 @@
 
   async function updateQRCode(data) {
     const sig = await computeSignature(data);
+    const center = CENTERS[data.center];
+    const role = ROLES[data.role];
     const isDefaultMeta =
-      data.c === DEFAULT_CERT_NO &&
-      data.t === DEFAULT_TITLE &&
-      data.d === DEFAULT_DEPT;
+      data.c === center.defaultCertNo &&
+      data.t === role.title &&
+      data.d === role.dept(center.en);
 
+    // Compact format: [centerCode, roleKey, n, s, e, i, sig, ...optional]
     const compactArr = isDefaultMeta
-      ? [data.n, data.s, data.e, data.i, sig]
-      : [data.n, data.s, data.e, data.i, sig, data.c, data.t, data.d];
+      ? [center.code, data.role, data.n, data.s, data.e, data.i, sig]
+      : [center.code, data.role, data.n, data.s, data.e, data.i, sig, data.c, data.t, data.d];
 
     const encoded = toBase64Url(JSON.stringify(compactArr));
     currentVerifyUrl = `${getBasePageUrl()}?v=${encoded}`;
 
-    const shortCode = `MMC-${sig.slice(0, 8)}`;
+    const prefix = center.code === "h" ? "HOOR" : "MMC";
+    const shortCode = `${prefix}-${sig.slice(0, 8)}`;
     el.outVerifyId.textContent = shortCode;
     el.previewVerifyId.textContent = `رمز التحقق: ${shortCode}`;
 
@@ -206,13 +329,20 @@
 
   function updatePreview() {
     const data = getFormData();
+    const role = ROLES[data.role] || ROLES.lab_specialist;
+
     el.outCertNo.textContent = data.c;
     el.outIssueDate.textContent = formatDisplayDate(data.i);
-    el.outJobTitle.textContent = data.t;
-    el.outEmpName.textContent = data.n || "................................................";
-    el.outDepartment.textContent = data.d;
-    el.outStartDate.textContent = formatDisplayDate(data.s);
-    el.outEndDate.textContent = formatDisplayDate(data.e);
+
+    const safeName = escapeHtml(data.n || "................................................");
+    const nameHtml = `<span class="emp-highlight">${safeName}</span>`;
+    el.outParagraph.innerHTML = role.body(
+      escapeHtml(data.t),
+      nameHtml,
+      escapeHtml(data.d),
+      escapeHtml(formatDisplayDate(data.s)),
+      escapeHtml(formatDisplayDate(data.e))
+    );
 
     clearTimeout(qrDebounce);
     qrDebounce = setTimeout(() => {
@@ -290,7 +420,8 @@
         .trim()
         .replace(/[^a-zA-Z0-9\u0600-\u06FF_-]+/g, "_")
         .replace(/^_+|_+$/g, "");
-      pdf.save(`Certificate_of_Experience_${safeName || "MMC"}.pdf`);
+      const prefix = getSelectedCenterId() === "hoor" ? "Hoor" : "MMC";
+      pdf.save(`Certificate_${prefix}_${safeName || "Experience"}.pdf`);
     } catch (e) {
       showFormError("حدث خطأ أثناء إنشاء ملف PDF. يمكنك استخدام الطباعة المباشرة كبديل.");
     } finally {
@@ -315,14 +446,6 @@
     return trimmed;
   }
 
-  function escapeHtml(str) {
-    return String(str)
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;");
-  }
-
   async function verifyToken(rawInput) {
     const token = extractTokenFromInput(rawInput);
     el.verifyResult.hidden = false;
@@ -338,23 +461,58 @@
     try {
       const jsonStr = fromBase64Url(token);
       const rawParsed = JSON.parse(jsonStr);
-      const parsed = Array.isArray(rawParsed)
-        ? {
+      let parsed;
+      let isLegacy = false;
+
+      if (Array.isArray(rawParsed)) {
+        if (rawParsed[0] === "m" || rawParsed[0] === "h") {
+          const centerId = rawParsed[0] === "h" ? "hoor" : "mustabsheroon";
+          const center = CENTERS[centerId];
+          const roleKey = rawParsed[1] || "lab_specialist";
+          const role = ROLES[roleKey] || ROLES.lab_specialist;
+          parsed = {
+            center: centerId,
+            n: rawParsed[2] || "",
+            s: rawParsed[3] || "",
+            e: rawParsed[4] || "",
+            i: rawParsed[5] || "",
+            sig: rawParsed[6] || "",
+            c: rawParsed[7] || center.defaultCertNo,
+            t: rawParsed[8] || role.title,
+            d: rawParsed[9] || role.dept(center.en),
+          };
+        } else {
+          // Legacy 5- or 8-element array
+          isLegacy = true;
+          const center = CENTERS.mustabsheroon;
+          const role = ROLES.lab_specialist;
+          parsed = {
+            center: "mustabsheroon",
             n: rawParsed[0] || "",
             s: rawParsed[1] || "",
             e: rawParsed[2] || "",
             i: rawParsed[3] || "",
             sig: rawParsed[4] || "",
-            c: rawParsed[5] || DEFAULT_CERT_NO,
-            t: rawParsed[6] || DEFAULT_TITLE,
-            d: rawParsed[7] || DEFAULT_DEPT,
-          }
-        : rawParsed;
-      const expectedSig = await computeSignature(parsed);
+            c: rawParsed[5] || center.defaultCertNo,
+            t: rawParsed[6] || role.title,
+            d: rawParsed[7] || "laboratory of Mustabsheroon Medical Center",
+          };
+        }
+      } else {
+        isLegacy = true;
+        parsed = { center: "mustabsheroon", ...rawParsed };
+      }
+
+      const expectedSig = isLegacy
+        ? await computeLegacySignature(parsed)
+        : await computeSignature(parsed);
 
       if (!parsed.sig || parsed.sig !== expectedSig) {
         throw new Error("Signature mismatch");
       }
+
+      const center = CENTERS[parsed.center] || CENTERS.mustabsheroon;
+      const prefix = center.code === "h" ? "HOOR" : "MMC";
 
       el.verifyResult.className = "verify-result valid";
       el.verifyResult.innerHTML = `
@@ -386,11 +544,11 @@
           </div>
           <div class="detail-box">
             <span class="detail-label">Issuing Authority</span>
-            <span class="detail-val">Mustabsheroon Medical Center (Qadarif State - MOH)</span>
+            <span class="detail-val">${escapeHtml(center.en)} (Qadarif State - MOH)</span>
           </div>
           <div class="detail-box">
             <span class="detail-label">Verification ID</span>
-            <span class="detail-val">MMC-${escapeHtml(parsed.sig.slice(0, 8))}</span>
+            <span class="detail-val">${prefix}-${escapeHtml(parsed.sig.slice(0, 8))}</span>
           </div>
         </div>
       `;
@@ -398,28 +556,32 @@
       el.verifyResult.className = "verify-result invalid";
       el.verifyResult.innerHTML = `
         <div class="verify-status-banner">✖ فشل التحقق: رمز الشهادة غير صالح أو تم التلاعب بالبيانات</div>
-        <p style="font-size:0.9rem;color:#7f1d1d;">تأكد من مسح الباركود الأصلي الموجود على الشهادة الصادرة من مركز مستبشرون الطبي.</p>
+        <p style="font-size:0.9rem;color:#7f1d1d;">تأكد من مسح الباركود الأصلي الموجود على الشهادة.</p>
       `;
     }
   }
 
   // ==================== INIT ====================
   function init() {
-    // Inject vector logos, watermark, stamp, signature
     document.getElementById("nav-logo-slot").innerHTML = createSealSVG("#9e1c78", "nav");
-    document.getElementById("cert-logo-left").innerHTML = createSealSVG("#9e1c78", "left");
-    document.getElementById("cert-logo-right").innerHTML = createSealSVG("#9e1c78", "right");
-    document.getElementById("cert-watermark-slot").innerHTML = createSealSVG("#9e1c78", "wm");
-    document.getElementById("cert-stamp-slot").innerHTML = createSealSVG("#1d4ed8", "stamp");
-    document.getElementById("cert-sig-slot").innerHTML = createSignatureHTML();
     document.getElementById("verify-logo-slot").innerHTML = createSealSVG("#9e1c78", "ver");
 
-    // Default Issue Date = Today
     el.issueDate.value = getTodayISO();
 
-    // Listeners
     el.tabIssue.addEventListener("click", () => switchTab("issue"));
     el.tabVerify.addEventListener("click", () => switchTab("verify"));
+
+    el.centerRadios.forEach((radio) => {
+      radio.addEventListener("change", () => {
+        applyCenterAndRoleDefaults(true);
+        updatePreview();
+      });
+    });
+
+    el.certRole.addEventListener("change", () => {
+      applyCenterAndRoleDefaults(false);
+      updatePreview();
+    });
 
     el.issueModeRadios.forEach((radio) => {
       radio.addEventListener("change", () => {
@@ -470,7 +632,8 @@
       verifyToken(el.verifyInput.value);
     });
 
-    // Check URL for ?v= or ?verify=
+    applyCenterAndRoleDefaults(true);
+
     const params = new URLSearchParams(window.location.search);
     const verifyParam = params.get("v") || params.get("verify");
     if (verifyParam) {
